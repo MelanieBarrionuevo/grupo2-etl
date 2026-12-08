@@ -1,0 +1,4 @@
+pyyaml>=6
+# solo para la prueba local:
+pyspark==3.5.3
+pyarrow

@@ -1,0 +1,129 @@
+{
+  "service_type": "green",
+  "source": "Diccionarios de datos oficiales NYC TLC (data_dictionary_trip_records_yellow/green/hvfhs.pdf). Tipo lógico = familia de tipo esperada, no el tipo físico exacto del archivo.",
+  "version": "1.0",
+  "notes": "La comparación de nombres es insensible a mayúsculas; 'aliases' documenta variantes conocidas. Familias de tipo: integer, double, timestamp, string.",
+  "aliases": {},
+  "columns": [
+    {
+      "name": "VendorID",
+      "type": "integer",
+      "required": false,
+      "description": "Proveedor LPEP"
+    },
+    {
+      "name": "lpep_pickup_datetime",
+      "type": "timestamp",
+      "required": true,
+      "description": "Inicio del taxímetro"
+    },
+    {
+      "name": "lpep_dropoff_datetime",
+      "type": "timestamp",
+      "required": true,
+      "description": "Fin del taxímetro"
+    },
+    {
+      "name": "store_and_fwd_flag",
+      "type": "string",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "RatecodeID",
+      "type": "integer",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "PULocationID",
+      "type": "integer",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "DOLocationID",
+      "type": "integer",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "passenger_count",
+      "type": "integer",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "trip_distance",
+      "type": "double",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "fare_amount",
+      "type": "double",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "extra",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "mta_tax",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "tip_amount",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "tolls_amount",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "ehail_fee",
+      "type": "double",
+      "required": false,
+      "description": "Sin uso desde 2014: suele venir completamente nulo"
+    },
+    {
+      "name": "improvement_surcharge",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "total_amount",
+      "type": "double",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "payment_type",
+      "type": "integer",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "trip_type",
+      "type": "integer",
+      "required": false,
+      "description": "1=street-hail, 2=despacho"
+    },
+    {
+      "name": "congestion_surcharge",
+      "type": "double",
+      "required": false,
+      "description": ""
+    }
+  ]
+}

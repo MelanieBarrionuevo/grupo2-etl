@@ -1,0 +1,153 @@
+# =====================================================================
+# etl_config.yaml — parámetros externos del pipeline (única fuente de verdad)
+# Proyecto II Parcial · Modelado Avanzado de Base de Datos
+# Ningún notebook ni módulo de src/ tiene rutas, nombres de tabla ni umbrales "quemados":
+# todo se lee de aquí. Cambiar este archivo cambia el comportamiento sin tocar código.
+# =====================================================================
+
+project:
+  name: etl_spark_parquet_advanced
+  pipeline_name: trips_pipeline          # nombre del bloqueo en audit.etl_lock
+
+# ---------------------------------------------------------------------
+# Databricks Free Edition · Unity Catalog
+# ---------------------------------------------------------------------
+databricks:
+  catalog: workspace
+  schemas:
+    raw: raw
+    bronze: bronze
+    silver: silver
+    gold: gold
+    quarantine: quarantine
+    audit: audit
+  volumes:                                # (esquema, volume) -> ruta /Volumes/<catalog>/<schema>/<volume>
+    raw_files:        {schema: raw,        name: files}
+    quarantine_files: {schema: quarantine, name: files}
+    gold_export:      {schema: gold,       name: export}
+    audit_logs:       {schema: audit,      name: logs}
+  # Grupo/usuarios que reciben permisos en 00_setup. En Free Edition existe "account users".
+  grant_principal: "account users"
+
+spark:
+  shuffle_partitions: 64                  # serverless permite cambiar este valor
+  session_timezone: UTC                   # los timestamps TLC son hora local NY "sin zona": UTC evita
+                                          # que el cambio de horario (DST) desplace o anule horas
+  ignore_corrupt_files: false             # A PROPÓSITO: no ocultar archivos dañados
+
+# ---------------------------------------------------------------------
+# Fuentes
+# ---------------------------------------------------------------------
+sources:
+  tlc:
+    source_system: NYC_TLC
+    base_url: https://d37ci6vzurychx.cloudfront.net/trip-data
+    file_pattern: "{service}_tripdata_{year:04d}-{month:02d}.parquet"
+    # Archivos mínimos exigidos por el enunciado (sección 2). Para MÁS meses, agregue líneas:
+    #   - {service: yellow, year: 2023, months: [5, 6, 7]}   # lista de meses
+    #   - {service: green,  year: 2023, months: all}         # los 12 meses
+    # Los repetidos se ignoran. Tamaños aproximados por mes: yellow ~50 MB (~3 M filas),
+    # green ~1-2 MB (~70 mil filas), fhvhv ~450 MB (~18 M filas): cuidado con la cuota diaria.
+    files:
+      - {service: yellow, year: 2023, month: 1}
+      - {service: yellow, year: 2023, month: 2}
+      - {service: yellow, year: 2023, month: 3}
+      - {service: yellow, year: 2023, month: 4}
+      - {service: green,  year: 2023, month: 1}
+      - {service: green,  year: 2023, month: 2}
+      - {service: fhvhv,  year: 2023, month: 1}
+      - {service: yellow, year: 2022, month: 1}
+      - {service: yellow, year: 2022, month: 2}
+      - {service: yellow, year: 2021, month: 1}
+      - {service: yellow, year: 2020, month: 1}
+    # Catálogo de zonas TLC (LocationID -> distrito y zona) para el enriquecimiento de gold (Fase 6).
+    # Misma página de TLC: "Taxi Zone Lookup Table". Si la descarga falla, súbalo a mano a esa ruta del Volume raw.
+    zone_lookup:
+      url: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+      raw_path: reference/taxi_zone_lookup.csv
+    # Para desarrollar sin gastar cuota: procesar solo estos servicios (vacío = todos).
+    # Recomendación: [green] mientras se desarrolla, fhvhv al final (≈18 M filas).
+    only_services: []
+
+  parquet_testing:
+    source_system: APACHE_PARQUET_TESTING
+    repo: apache/parquet-testing
+    # Commit fijado: el contenido de bad_data cambia con el tiempo; fijarlo hace la prueba reproducible.
+    ref: c2530e407a50ccd9ccefa7292d45c88582c48865
+    folder: bad_data
+    include_subfolders: false             # bad_data/variants (variant malformados) es opcional
+    # Respaldo si la API de GitHub no responde: lista fija de ese commit.
+    fallback_files:
+      - ARROW-GH-41317.parquet
+      - ARROW-GH-41321.parquet
+      - ARROW-GH-43605.parquet
+      - ARROW-GH-45185.parquet
+      - ARROW-GH-47662.parquet
+      - ARROW-RS-GH-11261-FLBA-DICT.parquet
+      - ARROW-RS-GH-6229-DICTHEADER.parquet
+      - ARROW-RS-GH-6229-LEVELS.parquet
+      - PARQUET-1481.parquet
+    raw_subdir: bad_parquet/apache_parquet_testing
+
+download:
+  retries: 3
+  backoff_seconds: 5
+  timeout_seconds: 300
+  chunk_mb: 8
+  verify_parquet_magic: true              # los 4 primeros y 4 últimos bytes deben ser "PAR1" (solo TLC)
+
+# ---------------------------------------------------------------------
+# Inventario técnico (Fase 1)
+# ---------------------------------------------------------------------
+inventory:
+  # count() solo lee metadatos: NO detecta páginas dañadas (verificado: 3 de los 6 fallos
+  # de bad_data aparecen recién al leer las columnas). Por eso los archivos de prueba se
+  # escanean completos. Los TLC no, porque la escritura en bronze ya los lee completos y
+  # cualquier fallo ahí se captura y se manda a cuarentena con failure_stage = BRONZE.
+  full_scan_bad_parquet: true
+  full_scan_tlc: false
+  probe_columns_on_failure: true          # si el escaneo falla, probar columna por columna
+  max_error_chars: 2000
+
+# ---------------------------------------------------------------------
+# Bloqueo y ejecución
+# ---------------------------------------------------------------------
+lock:
+  ttl_minutes: 360                        # un bloqueo más viejo que esto se considera abandonado
+
+# ---------------------------------------------------------------------
+# Reconstrucción / homologación (Fase 2)
+# ---------------------------------------------------------------------
+metadata:
+  expected_schema: "metadata/expected_schema_{service}.json"
+  canonical_schema: metadata/canonical_schema_trips.json
+  business_rules: metadata/business_rules.json
+
+homologation:
+  # Fórmula de total_amount para fhvhv (FHVHV no publica total_amount):
+  #   comparable -> base_passenger_fare + tolls + bcf + sales_tax + congestion_surcharge + airport_fee + tips
+  #                 (incluye los mismos conceptos que el total_amount de yellow/green: tarifa, recargos,
+  #                  impuestos, peajes y propina; así la suma de ingresos es comparable entre servicios)
+  #   enunciado  -> base_passenger_fare + tolls + sales_tax  (fórmula sugerida en el enunciado)
+  fhvhv_total_amount: comparable
+
+# ---------------------------------------------------------------------
+# Calidad (Fases 4 y 5) — los umbrales viven aquí, las reglas en business_rules.json
+# ---------------------------------------------------------------------
+quality:
+  max_duration_minutes: 1440              # > 24 h: duración inválida -> rechazo
+  suspicious_duration_minutes: 480        # > 8 h: sospechoso (enunciado)
+  max_speed_mph: 100                      # velocidad irreal -> rechazo
+  max_tip_percentage: 100                 # sospechoso (enunciado)
+  airport_location_ids: [1, 132, 138]     # EWR, JFK, LaGuardia (taxi zone lookup TLC)
+  outlier_iqr_factor: 3.0                 # outlier de tarifa por milla: fuera de [Q1-3·IQR, Q3+3·IQR]
+  conciliation_must_match: true           # si total != válidos + rechazados, se detiene la carga
+
+# ---------------------------------------------------------------------
+# Gold (Fases 6 y 7)
+# ---------------------------------------------------------------------
+gold:
+  zorder_columns: [pickup_location_id, dropoff_location_id]
+  export_files_per_partition: 1           # control del número de archivos de salida
+  export_tables: [gold_daily_revenue, gold_location_performance]
+  money_tolerance: 0.01

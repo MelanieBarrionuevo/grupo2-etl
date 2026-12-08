@@ -1,0 +1,186 @@
+{
+  "version": "1.0",
+  "notes": "Cada regla de rechazo es una expresión SQL que vale TRUE cuando el registro INCUMPLE. '{col}' se reemplaza por cada columna de 'columns' y genera una fila de rechazo por columna incumplida. Los umbrales {max_speed_mph}, etc. vienen de config/etl_config.yaml (sección quality). 'priority' ordena el motivo principal (menor = más grave), igual que la matriz de reglas del taller.",
+  "reject_rules": [
+    {
+      "rule_id": "R01_NULO_CRITICO",
+      "priority": 1,
+      "stage": "VALIDATION",
+      "columns": [
+        "pickup_datetime",
+        "dropoff_datetime",
+        "pickup_location_id",
+        "dropoff_location_id",
+        "trip_distance",
+        "fare_amount",
+        "total_amount"
+      ],
+      "condition": "{col} IS NULL",
+      "value_expr": "NULL",
+      "technical_reason": "Campo crítico nulo: sin él no se puede calcular duración, ubicación o ingreso",
+      "business_reason": "Un viaje sin fechas, zonas, distancia o importe no puede contarse como venta ni ubicarse en el mapa"
+    },
+    {
+      "rule_id": "R02_TIPO_INVALIDO",
+      "priority": 2,
+      "stage": "SCHEMA_RECOVERY",
+      "columns": [
+        "vendor_id",
+        "pickup_datetime",
+        "dropoff_datetime",
+        "passenger_count",
+        "trip_distance",
+        "pickup_location_id",
+        "dropoff_location_id",
+        "payment_type",
+        "fare_amount",
+        "extra_amount",
+        "mta_tax",
+        "tip_amount",
+        "tolls_amount",
+        "improvement_surcharge",
+        "total_amount",
+        "congestion_surcharge",
+        "airport_fee",
+        "ratecode_id",
+        "store_and_fwd_flag",
+        "trip_type",
+        "dispatching_base_num",
+        "trip_time_seconds",
+        "sales_tax",
+        "bcf",
+        "driver_pay",
+        "ehail_fee",
+        "originating_base_num",
+        "request_datetime",
+        "on_scene_datetime",
+        "shared_request_flag",
+        "shared_match_flag",
+        "access_a_ride_flag",
+        "wav_request_flag",
+        "wav_match_flag"
+      ],
+      "condition": "array_contains(cast_error_columns, '{col}')",
+      "value_expr": "NULL",
+      "technical_reason": "El valor original no pudo convertirse al tipo canónico (try_cast devolvió NULL con origen no nulo)",
+      "business_reason": "El dato no es interpretable; cargarlo como nulo ocultaría el problema"
+    },
+    {
+      "rule_id": "R03_FECHA_FUTURA",
+      "priority": 3,
+      "stage": "VALIDATION",
+      "columns": [
+        "pickup_datetime"
+      ],
+      "condition": "{col} > current_timestamp()",
+      "value_expr": "cast({col} as string)",
+      "technical_reason": "La fecha de recogida es posterior al momento del proceso",
+      "business_reason": "Un viaje no puede haber ocurrido en el futuro: error de reloj del taxímetro"
+    },
+    {
+      "rule_id": "R04_FECHA_FUERA_DE_PARTICION",
+      "priority": 4,
+      "stage": "VALIDATION",
+      "columns": [
+        "pickup_datetime"
+      ],
+      "condition": "year({col}) <> year OR month({col}) <> month",
+      "value_expr": "cast({col} as string)",
+      "technical_reason": "El año/mes de la recogida no coincide con la partición year=/month= del archivo",
+      "business_reason": "Registros de otros meses (p. ej. 2008/2009 en archivos 2023) distorsionarían los totales mensuales y duplicarían periodos"
+    },
+    {
+      "rule_id": "R05_FECHAS_INVERTIDAS",
+      "priority": 5,
+      "stage": "VALIDATION",
+      "columns": [
+        "pickup_datetime"
+      ],
+      "condition": "pickup_datetime > dropoff_datetime",
+      "value_expr": "concat(cast(pickup_datetime as string),' > ',cast(dropoff_datetime as string))",
+      "technical_reason": "pickup_datetime posterior a dropoff_datetime",
+      "business_reason": "Un viaje no puede terminar antes de empezar"
+    },
+    {
+      "rule_id": "R06_DURACION_INVALIDA",
+      "priority": 6,
+      "stage": "VALIDATION",
+      "columns": [
+        "trip_duration_minutes"
+      ],
+      "condition": "pickup_datetime <= dropoff_datetime AND ({col} <= 0 OR {col} > {max_duration_minutes})",
+      "value_expr": "cast({col} as string)",
+      "technical_reason": "Duración igual a 0 o mayor que el máximo configurado (quality.max_duration_minutes)",
+      "business_reason": "Un viaje de 0 minutos o de más de 24 h no es una carrera real (taxímetro olvidado o prueba)"
+    },
+    {
+      "rule_id": "R07_MONTO_NEGATIVO",
+      "priority": 7,
+      "stage": "VALIDATION",
+      "columns": [
+        "fare_amount",
+        "extra_amount",
+        "mta_tax",
+        "tip_amount",
+        "tolls_amount",
+        "improvement_surcharge",
+        "total_amount",
+        "congestion_surcharge",
+        "airport_fee"
+      ],
+      "condition": "{col} < 0",
+      "value_expr": "cast({col} as string)",
+      "technical_reason": "Importe negativo",
+      "business_reason": "Los negativos son anulaciones o reversos (payment_type 4/6): no son ingresos del viaje"
+    },
+    {
+      "rule_id": "R08_DISTANCIA_INVALIDA",
+      "priority": 8,
+      "stage": "VALIDATION",
+      "columns": [
+        "trip_distance"
+      ],
+      "condition": "{col} <= 0",
+      "value_expr": "cast({col} as string)",
+      "technical_reason": "Distancia igual o menor que cero",
+      "business_reason": "Sin distancia no hay viaje facturable ni velocidad ni tarifa por milla"
+    },
+    {
+      "rule_id": "R09_VELOCIDAD_IRREAL",
+      "priority": 9,
+      "stage": "VALIDATION",
+      "columns": [
+        "average_speed_mph"
+      ],
+      "condition": "{col} > {max_speed_mph}",
+      "value_expr": "cast(round({col},2) as string)",
+      "technical_reason": "Velocidad promedio mayor que quality.max_speed_mph",
+      "business_reason": "Indica distancia o tiempos corruptos (p. ej. miles de millas en minutos)"
+    }
+  ],
+  "duplicate_rule": {
+    "rule_id": "R10_DUPLICADO_TECNICO",
+    "priority": 0,
+    "stage": "DEDUPLICATION",
+    "column": "trip_id",
+    "technical_reason": "Mismo trip_id (todas las columnas de negocio idénticas) dentro del mismo archivo; se conserva la 1.ª ocurrencia",
+    "business_reason": "Contar dos veces el mismo viaje infla viajes e ingresos"
+  },
+  "suspicious_conditions": [
+    "trip_distance <= 0",
+    "total_amount <= 0",
+    "fare_amount < 0",
+    "trip_duration_minutes <= 0",
+    "trip_duration_minutes > {suspicious_duration_minutes}",
+    "average_speed_mph > {max_speed_mph}",
+    "tip_percentage > {max_tip_percentage}",
+    "pickup_datetime > dropoff_datetime",
+    "pickup_datetime > current_timestamp()"
+  ],
+  "suspicious_notes": "Fórmula del enunciado, evaluada sobre TODOS los registros. Algunas condiciones también son rechazo (distancia <= 0, velocidad > 100...), así que en gold solo quedan sospechosos por condiciones 'blandas': total = 0, duración entre 8 y 24 h o propina > 100 %.",
+  "outlier_rule": {
+    "column": "fare_per_mile",
+    "method": "IQR por archivo (service_type, year, month) con percentile_approx",
+    "action": "FLAG (no rechaza): is_fare_outlier"
+  }
+}

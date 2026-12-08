@@ -1,0 +1,84 @@
+# Job de Databricks: Workflows -> Jobs -> Create job -> (menú ⋮) "Edit as YAML" -> pegar.
+# Reemplace <SU_CORREO> por su usuario (la ruta del Git folder del proyecto).
+# Cómputo: serverless (no se declara clúster: Free Edition solo tiene serverless).
+resources:
+  jobs:
+    etl_trips_pipeline:
+      name: etl_spark_parquet_advanced_pipeline
+      description: "Pipeline ETL NYC TLC: extracción -> perfilado -> diagnóstico/bronze -> silver/calidad -> gold -> validación -> reporte"
+      max_concurrent_runs: 1            # además del bloqueo en audit.etl_lock
+      queue:
+        enabled: true
+      parameters:                        # se pasan como widgets a TODOS los notebooks
+        - name: process_id
+          default: "job_{{job.run_id}}"  # único por ejecución; un repair run conserva el mismo
+        - name: config_path
+          default: ""                    # vacío = config/etl_config.yaml del repositorio
+        - name: forzar_error
+          default: "false"               # true = demostración de reintento / repair
+      tasks:
+        - task_key: extraccion
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/01_extraccion
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 7200
+
+        - task_key: perfilado
+          depends_on:
+            - task_key: extraccion
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/01b_perfilado
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 7200
+
+        - task_key: diagnostico_reconstruccion
+          depends_on:
+            - task_key: perfilado
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/02_diagnostico_reconstruccion
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 7200
+
+        - task_key: transformacion_validacion
+          depends_on:
+            - task_key: diagnostico_reconstruccion
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/03_transformacion_validacion
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 7200
+
+        - task_key: carga_base_datos
+          depends_on:
+            - task_key: transformacion_validacion
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/04_carga_base_datos
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 7200
+
+        - task_key: validacion
+          depends_on:
+            - task_key: carga_base_datos
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/06_validacion
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          timeout_seconds: 1800
+
+        - task_key: reporte
+          depends_on:
+            - task_key: validacion
+          notebook_task:
+            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/05_reporte_calidad_conclusiones
+            source: WORKSPACE
+          timeout_seconds: 1800

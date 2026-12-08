@@ -1,0 +1,153 @@
+{
+  "service_type": "fhvhv",
+  "source": "Diccionarios de datos oficiales NYC TLC (data_dictionary_trip_records_yellow/green/hvfhs.pdf). Tipo lógico = familia de tipo esperada, no el tipo físico exacto del archivo.",
+  "version": "1.0",
+  "notes": "La comparación de nombres es insensible a mayúsculas; 'aliases' documenta variantes conocidas. Familias de tipo: integer, double, timestamp, string.",
+  "aliases": {},
+  "columns": [
+    {
+      "name": "hvfhs_license_num",
+      "type": "string",
+      "required": true,
+      "description": "Licencia de la plataforma (HV0003=Uber, HV0005=Lyft...)"
+    },
+    {
+      "name": "dispatching_base_num",
+      "type": "string",
+      "required": false,
+      "description": "Base que despachó el viaje"
+    },
+    {
+      "name": "originating_base_num",
+      "type": "string",
+      "required": false,
+      "description": "Base que recibió la solicitud"
+    },
+    {
+      "name": "request_datetime",
+      "type": "timestamp",
+      "required": false,
+      "description": "Hora de la solicitud"
+    },
+    {
+      "name": "on_scene_datetime",
+      "type": "timestamp",
+      "required": false,
+      "description": "Hora de llegada del conductor"
+    },
+    {
+      "name": "pickup_datetime",
+      "type": "timestamp",
+      "required": true,
+      "description": "Inicio del viaje"
+    },
+    {
+      "name": "dropoff_datetime",
+      "type": "timestamp",
+      "required": true,
+      "description": "Fin del viaje"
+    },
+    {
+      "name": "PULocationID",
+      "type": "integer",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "DOLocationID",
+      "type": "integer",
+      "required": true,
+      "description": ""
+    },
+    {
+      "name": "trip_miles",
+      "type": "double",
+      "required": true,
+      "description": "Millas del viaje con pasajero"
+    },
+    {
+      "name": "trip_time",
+      "type": "integer",
+      "required": false,
+      "description": "Duración en segundos"
+    },
+    {
+      "name": "base_passenger_fare",
+      "type": "double",
+      "required": true,
+      "description": "Tarifa base antes de peajes, propinas, impuestos y cargos"
+    },
+    {
+      "name": "tolls",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "bcf",
+      "type": "double",
+      "required": false,
+      "description": "Black Car Fund"
+    },
+    {
+      "name": "sales_tax",
+      "type": "double",
+      "required": false,
+      "description": "Impuesto de ventas NYS"
+    },
+    {
+      "name": "congestion_surcharge",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "airport_fee",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "tips",
+      "type": "double",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "driver_pay",
+      "type": "double",
+      "required": false,
+      "description": "Pago al conductor"
+    },
+    {
+      "name": "shared_request_flag",
+      "type": "string",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "shared_match_flag",
+      "type": "string",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "access_a_ride_flag",
+      "type": "string",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "wav_request_flag",
+      "type": "string",
+      "required": false,
+      "description": ""
+    },
+    {
+      "name": "wav_match_flag",
+      "type": "string",
+      "required": false,
+      "description": ""
+    }
+  ]
+}

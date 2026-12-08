@@ -1,0 +1,127 @@
+{
+  "service_type": "yellow",
+  "source": "Diccionarios de datos oficiales NYC TLC (data_dictionary_trip_records_yellow/green/hvfhs.pdf). Tipo lógico = familia de tipo esperada, no el tipo físico exacto del archivo.",
+  "version": "1.0",
+  "notes": "La comparación de nombres es insensible a mayúsculas; 'aliases' documenta variantes conocidas. Familias de tipo: integer, double, timestamp, string.",
+  "aliases": {
+    "airport_fee": [
+      "Airport_fee"
+    ]
+  },
+  "columns": [
+    {
+      "name": "VendorID",
+      "type": "integer",
+      "required": false,
+      "description": "Proveedor TPEP (1=CMT, 2=Curb/VeriFone)"
+    },
+    {
+      "name": "tpep_pickup_datetime",
+      "type": "timestamp",
+      "required": true,
+      "description": "Fecha/hora de inicio del taxímetro"
+    },
+    {
+      "name": "tpep_dropoff_datetime",
+      "type": "timestamp",
+      "required": true,
+      "description": "Fecha/hora de fin del taxímetro"
+    },
+    {
+      "name": "passenger_count",
+      "type": "integer",
+      "required": false,
+      "description": "Pasajeros declarados por el conductor"
+    },
+    {
+      "name": "trip_distance",
+      "type": "double",
+      "required": true,
+      "description": "Distancia en millas del taxímetro"
+    },
+    {
+      "name": "RatecodeID",
+      "type": "integer",
+      "required": false,
+      "description": "Tarifa final aplicada (1=estándar, 2=JFK, 3=Newark...)"
+    },
+    {
+      "name": "store_and_fwd_flag",
+      "type": "string",
+      "required": false,
+      "description": "Y/N: el viaje se guardó en memoria antes de enviarse"
+    },
+    {
+      "name": "PULocationID",
+      "type": "integer",
+      "required": true,
+      "description": "Zona TLC de recogida"
+    },
+    {
+      "name": "DOLocationID",
+      "type": "integer",
+      "required": true,
+      "description": "Zona TLC de llegada"
+    },
+    {
+      "name": "payment_type",
+      "type": "integer",
+      "required": false,
+      "description": "1=tarjeta, 2=efectivo, 3=sin cargo, 4=disputa, 5=desconocido, 6=anulado"
+    },
+    {
+      "name": "fare_amount",
+      "type": "double",
+      "required": true,
+      "description": "Tarifa por tiempo y distancia"
+    },
+    {
+      "name": "extra",
+      "type": "double",
+      "required": false,
+      "description": "Recargos varios"
+    },
+    {
+      "name": "mta_tax",
+      "type": "double",
+      "required": false,
+      "description": "Impuesto MTA"
+    },
+    {
+      "name": "tip_amount",
+      "type": "double",
+      "required": false,
+      "description": "Propina (solo tarjeta)"
+    },
+    {
+      "name": "tolls_amount",
+      "type": "double",
+      "required": false,
+      "description": "Peajes"
+    },
+    {
+      "name": "improvement_surcharge",
+      "type": "double",
+      "required": false,
+      "description": "Recargo de mejora"
+    },
+    {
+      "name": "total_amount",
+      "type": "double",
+      "required": true,
+      "description": "Total cobrado al pasajero (sin propinas en efectivo)"
+    },
+    {
+      "name": "congestion_surcharge",
+      "type": "double",
+      "required": false,
+      "description": "Recargo por congestión NYS"
+    },
+    {
+      "name": "airport_fee",
+      "type": "double",
+      "required": false,
+      "description": "Cargo de aeropuerto (LGA/JFK). En algunos meses aparece como 'Airport_fee'"
+    }
+  ]
+}

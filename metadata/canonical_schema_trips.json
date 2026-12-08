@@ -1,0 +1,515 @@
+{
+  "name": "canonical_schema_trips",
+  "version": "1.0",
+  "timestamp_semantics": "Hora local de Nueva York sin zona horaria; la sesión Spark corre en UTC para no aplicar cambios de horario.",
+  "fhvhv_total_amount": {
+    "comparable": "base_passenger_fare + coalesce(tolls,0) + coalesce(bcf,0) + coalesce(sales_tax,0) + coalesce(congestion_surcharge,0) + coalesce(airport_fee,0) + coalesce(tips,0)",
+    "enunciado": "base_passenger_fare + coalesce(tolls,0) + coalesce(sales_tax,0)"
+  },
+  "derived_columns": [
+    "trip_duration_minutes",
+    "average_speed_mph",
+    "fare_per_mile",
+    "tip_percentage",
+    "is_airport_trip",
+    "is_suspicious_trip",
+    "is_fare_outlier",
+    "processing_date",
+    "record_occurrence"
+  ],
+  "columns": [
+    {
+      "name": "trip_id",
+      "type": "string",
+      "nullable": false,
+      "kind": "derived",
+      "description": "SHA-256 determinista de las columnas de negocio (se genera en la Fase 4)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "service_type",
+      "type": "string",
+      "nullable": false,
+      "kind": "technical",
+      "description": "yellow | green | fhvhv (de la ruta del archivo)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "vendor_id",
+      "type": "string",
+      "nullable": true,
+      "kind": "business",
+      "description": "Proveedor. yellow/green: VendorID numérico como texto; fhvhv: hvfhs_license_num",
+      "mapping": {
+        "yellow": "try_cast(VendorID AS bigint)",
+        "green": "try_cast(VendorID AS bigint)",
+        "fhvhv": "hvfhs_license_num"
+      }
+    },
+    {
+      "name": "pickup_datetime",
+      "type": "timestamp",
+      "nullable": true,
+      "kind": "business",
+      "description": "Inicio del viaje",
+      "mapping": {
+        "yellow": "tpep_pickup_datetime",
+        "green": "lpep_pickup_datetime",
+        "fhvhv": "pickup_datetime"
+      }
+    },
+    {
+      "name": "dropoff_datetime",
+      "type": "timestamp",
+      "nullable": true,
+      "kind": "business",
+      "description": "Fin del viaje",
+      "mapping": {
+        "yellow": "tpep_dropoff_datetime",
+        "green": "lpep_dropoff_datetime",
+        "fhvhv": "dropoff_datetime"
+      }
+    },
+    {
+      "name": "passenger_count",
+      "type": "int",
+      "nullable": true,
+      "kind": "business",
+      "description": "Pasajeros (fhvhv no lo publica: nulo controlado)",
+      "mapping": {
+        "yellow": "passenger_count",
+        "green": "passenger_count",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "trip_distance",
+      "type": "double",
+      "nullable": true,
+      "kind": "business",
+      "description": "Millas",
+      "mapping": {
+        "yellow": "trip_distance",
+        "green": "trip_distance",
+        "fhvhv": "trip_miles"
+      }
+    },
+    {
+      "name": "pickup_location_id",
+      "type": "int",
+      "nullable": true,
+      "kind": "business",
+      "description": "Zona TLC origen",
+      "mapping": {
+        "yellow": "PULocationID",
+        "green": "PULocationID",
+        "fhvhv": "PULocationID"
+      }
+    },
+    {
+      "name": "dropoff_location_id",
+      "type": "int",
+      "nullable": true,
+      "kind": "business",
+      "description": "Zona TLC destino",
+      "mapping": {
+        "yellow": "DOLocationID",
+        "green": "DOLocationID",
+        "fhvhv": "DOLocationID"
+      }
+    },
+    {
+      "name": "payment_type",
+      "type": "int",
+      "nullable": true,
+      "kind": "business",
+      "description": "Tipo de pago (fhvhv no lo publica: nulo controlado)",
+      "mapping": {
+        "yellow": "payment_type",
+        "green": "payment_type",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "fare_amount",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Tarifa base. fhvhv: base_passenger_fare",
+      "mapping": {
+        "yellow": "fare_amount",
+        "green": "fare_amount",
+        "fhvhv": "base_passenger_fare"
+      }
+    },
+    {
+      "name": "extra_amount",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Recargos varios (fhvhv: no existe)",
+      "mapping": {
+        "yellow": "extra",
+        "green": "extra",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "mta_tax",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Impuesto MTA (fhvhv: no existe como tal; su impuesto es sales_tax)",
+      "mapping": {
+        "yellow": "mta_tax",
+        "green": "mta_tax",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "tip_amount",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Propina. fhvhv: tips",
+      "mapping": {
+        "yellow": "tip_amount",
+        "green": "tip_amount",
+        "fhvhv": "tips"
+      }
+    },
+    {
+      "name": "tolls_amount",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Peajes. fhvhv: tolls",
+      "mapping": {
+        "yellow": "tolls_amount",
+        "green": "tolls_amount",
+        "fhvhv": "tolls"
+      }
+    },
+    {
+      "name": "improvement_surcharge",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Recargo de mejora (fhvhv: no existe)",
+      "mapping": {
+        "yellow": "improvement_surcharge",
+        "green": "improvement_surcharge",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "total_amount",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Total pagado. fhvhv se calcula (ver homologation.fhvhv_total_amount)",
+      "mapping": {
+        "yellow": "total_amount",
+        "green": "total_amount",
+        "fhvhv": "__FHVHV_TOTAL__"
+      }
+    },
+    {
+      "name": "congestion_surcharge",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Recargo por congestión",
+      "mapping": {
+        "yellow": "congestion_surcharge",
+        "green": "congestion_surcharge",
+        "fhvhv": "congestion_surcharge"
+      }
+    },
+    {
+      "name": "airport_fee",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "business",
+      "description": "Cargo de aeropuerto (green no lo publica: nulo controlado)",
+      "mapping": {
+        "yellow": "airport_fee",
+        "green": null,
+        "fhvhv": "airport_fee"
+      }
+    },
+    {
+      "name": "ratecode_id",
+      "type": "int",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Código de tarifa (fhvhv: no existe)",
+      "mapping": {
+        "yellow": "RatecodeID",
+        "green": "RatecodeID",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "store_and_fwd_flag",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Y/N",
+      "mapping": {
+        "yellow": "store_and_fwd_flag",
+        "green": "store_and_fwd_flag",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "trip_type",
+      "type": "int",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo green",
+      "mapping": {
+        "yellow": null,
+        "green": "trip_type",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "dispatching_base_num",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "dispatching_base_num"
+      }
+    },
+    {
+      "name": "trip_time_seconds",
+      "type": "bigint",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: duración reportada por la plataforma",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "trip_time"
+      }
+    },
+    {
+      "name": "sales_tax",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "sales_tax"
+      }
+    },
+    {
+      "name": "bcf",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: Black Car Fund",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "bcf"
+      }
+    },
+    {
+      "name": "driver_pay",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "driver_pay"
+      }
+    },
+    {
+      "name": "ehail_fee",
+      "type": "decimal(12,2)",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo green: cargo de e-hail, sin uso desde 2014 (suele venir todo nulo)",
+      "mapping": {
+        "yellow": null,
+        "green": "ehail_fee",
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "originating_base_num",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: base que recibió la solicitud",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "originating_base_num"
+      }
+    },
+    {
+      "name": "request_datetime",
+      "type": "timestamp",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: hora de la solicitud",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "request_datetime"
+      }
+    },
+    {
+      "name": "on_scene_datetime",
+      "type": "timestamp",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: llegada del conductor al punto de recogida",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "on_scene_datetime"
+      }
+    },
+    {
+      "name": "shared_request_flag",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: el pasajero pidió viaje compartido (Y/N)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "shared_request_flag"
+      }
+    },
+    {
+      "name": "shared_match_flag",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: el viaje se compartió (Y/N)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "shared_match_flag"
+      }
+    },
+    {
+      "name": "access_a_ride_flag",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: viaje del programa Access-A-Ride de la MTA",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "access_a_ride_flag"
+      }
+    },
+    {
+      "name": "wav_request_flag",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: se pidió vehículo accesible para silla de ruedas",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "wav_request_flag"
+      }
+    },
+    {
+      "name": "wav_match_flag",
+      "type": "string",
+      "nullable": true,
+      "kind": "service_extra",
+      "description": "Solo fhvhv: el vehículo era accesible",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": "wav_match_flag"
+      }
+    },
+    {
+      "name": "year",
+      "type": "int",
+      "nullable": false,
+      "kind": "technical",
+      "description": "Año de la partición (ruta year=AAAA)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "month",
+      "type": "int",
+      "nullable": false,
+      "kind": "technical",
+      "description": "Mes de la partición (ruta month=MM)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "source_file",
+      "type": "string",
+      "nullable": false,
+      "kind": "technical",
+      "description": "Ruta del archivo raw de origen",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "ingestion_timestamp",
+      "type": "timestamp",
+      "nullable": false,
+      "kind": "technical",
+      "description": "Momento de la lectura a bronze",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    },
+    {
+      "name": "quality_status",
+      "type": "string",
+      "nullable": true,
+      "kind": "derived",
+      "description": "VALID | REJECTED (se asigna en la Fase 5)",
+      "mapping": {
+        "yellow": null,
+        "green": null,
+        "fhvhv": null
+      }
+    }
+  ],
+  "excluded_columns_policy": "Toda columna documentada en expected_schema_<servicio>.json pasa al esquema canónico (business o service_extra). Solo se descartan columnas NO documentadas, y quedan listadas en audit.audit_file_inventory (schema_issues.extra) y audit.schema_diagnosis.extra_columns."
+}
