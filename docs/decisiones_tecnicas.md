@@ -1,6 +1,6 @@
 # Decisiones técnicas (base del documento técnico)
 
-Formato del taller 3: **qué se decidió, por qué y qué alternativa se descartó**. Se agregan además los hallazgos que cambiaron el diseño.
+**Qué se decidió, por qué y qué alternativa se descartó**. Se agregan además los hallazgos que cambiaron el diseño.
 
 ## 1. Hallazgos verificados con los archivos reales de `bad_data` (commit `c2530e4`)
 
@@ -41,6 +41,7 @@ Inventario del notebook 01 (celda 5), mismo commit de `bad_data`:
 - En Databricks, `count()` detecta solo **3 de los 7** no recuperables: el escaneo completo es obligatorio.
 - `spark.sql.files.ignoreCorruptFiles` no se puede fijar en serverless (`CONFIG_NOT_AVAILABLE`), pero su valor por defecto es `false`, que es el correcto.
 - Ningún archivo cayó en `PARTIALLY_RECOVERABLE`: al fallar el escaneo se prueba columna por columna, y en estos archivos no hubo ninguna columna legible. La categoría está implementada (se guardan las columnas legibles en `quarantine/files/recovered`), pero `bad_data` no tiene un caso que la active.
+- **green 2023-01 cambia de tipos dentro del mismo año.** Comparando los footers mes a mes: `passenger_count`, `RatecodeID`, `payment_type` y `trip_type` vienen como `double` (febrero a junio: `bigint`); `VendorID`, `PULocationID` y `DOLocationID` como `bigint` (resto: `int`); `ehail_fee` como `int` (resto: `double`). Por eso la lectura conjunta de green con `mergeSchema` falla con `CANNOT_MERGE_INCOMPATIBLE_DATA_TYPE` (notebook 01, celda 9) y el archivo queda como `RECUPERABLE_TYPE_CASTING`: la reconstrucción con `try_cast` lo normaliza sin perder registros.
 - Los dos archivos legibles quedan con la categoría técnica `RECUPERABLE_SCHEMA_MISMATCH` (Spark sí los puede leer), pero su acción recomendada en `quarantine_files` es propia: no se cargan porque no pertenecen al dominio de viajes.
 
 ## 2. Correcciones respecto de NOTAS_PROYECTO.md
@@ -68,7 +69,7 @@ Inventario del notebook 01 (celda 5), mismo commit de `bad_data`:
 - **Problema de una marca de agua sola (por fecha):** un mes corregido por la fuente o un mes que llega tarde queda "detrás de la marca" y nunca se vuelve a cargar.
 - **Solución:** marca de agua (`audit.etl_watermark`) + manifiesto por partición (`audit.partition_manifest`: ruta, tamaño, fecha de modificación y SHA-256). Decisiones: `SIN_CAMBIOS`, `NUEVA`, `ATRASADA`, `CORREGIDA`.
 - **Escalabilidad:** los archivos detrás de la marca sin cambios de tamaño ni fecha no se releen ni se vuelven a hashear (se reutiliza su inventario). Gold hace MERGE solo de las particiones pendientes.
-- **Seguridad:** la marca avanza solo en 06 y solo si pasan los 12 controles; C12 exige que no quede nada pendiente. El historial queda en `audit.etl_watermark_history`.
+- **Seguridad:** la marca avanza solo en 06 y solo si pasan los 13 controles; C12 exige que no quede nada pendiente. El historial queda en `audit.etl_watermark_history`.
 - **C8 cambió de sentido:** verifica que el pipeline no modifique raw durante la ejecución. Un archivo que la fuente corrige entre ejecuciones se detecta como `CORREGIDA`.
 - **Alternativas descartadas:** ventana de reproceso (pierde correcciones más viejas que la ventana y recalcula lo que no cambió); marca por fecha de llegada (reprocesa archivos vueltos a subir sin cambios); Auto Loader (no detecta archivos reemplazados con el mismo nombre sin configuración adicional, y es otra pieza que explicar).
 - **Error encontrado en la prueba local:** el perfilado identificaba un archivo ya hecho solo por su huella; un mismo contenido copiado en otra partición se saltaba y quedaba sin línea base. C11 lo detectó. Ahora la clave es partición + huella.

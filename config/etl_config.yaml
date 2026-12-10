@@ -49,9 +49,9 @@ sources:
     # Los repetidos se ignoran. Tamaños aproximados por mes: yellow ~50 MB (~3 M filas),
     # green ~1-2 MB (~70 mil filas), fhvhv ~450 MB (~18 M filas): cuidado con la cuota diaria.
     files:
-      - {service: yellow, year: 2023, months: [1, 2, 3, 4, 5, 6]}
+      - {service: yellow, year: 2023, months: [1, 2, 3, 4]}
       - {service: green,  year: 2023, months: [1, 2, 3, 4, 5, 6]}
-      - {service: fhvhv,  year: 2023, months: [1, 2, 3]}
+      - {service: fhvhv,  year: 2023, months: [1]}
       - {service: yellow, year: 2022, months: [1, 2]}
       - {service: yellow, year: 2021, months: [1]}
       - {service: yellow, year: 2020, months: [1]}
@@ -62,7 +62,7 @@ sources:
       raw_path: reference/taxi_zone_lookup.csv
     # Para desarrollar sin gastar cuota: procesar solo estos servicios (vacío = todos).
     # Recomendación: [green] mientras se desarrolla, fhvhv al final (≈18 M filas).
-    only_services: [green]
+    only_services: [green, yellow]
 
   parquet_testing:
     source_system: APACHE_PARQUET_TESTING

@@ -31,9 +31,9 @@ etl_spark_parquet_advanced/
 
 ## Equivalencia de capas
 
-| Enunciado | Databricks (catálogo `workspace`) |
+| Enunciado | Databricks (catálogo `grupo2_etl`) |
 |---|---|
-| `data/raw/` | Volume `/Volumes/workspace/raw/files/<servicio>/year=AAAA/month=MM/` y `bad_parquet/apache_parquet_testing/` |
+| `data/raw/` | Volume `/Volumes/grupo2_etl/raw/files/<servicio>/year=AAAA/month=MM/` y `bad_parquet/apache_parquet_testing/` |
 | `data/bronze/` | `bronze.trips_bronze` (particionada por `service_type/year/month`) |
 | `data/silver/` | `silver.trips_evaluated` (staging) y `silver.trips_silver` (válidos) |
 | `data/gold/` | `gold.gold_trips_clean`, `gold.gold_daily_revenue`, `gold.gold_location_performance` y el Volume `gold/export` |
@@ -48,7 +48,7 @@ etl_spark_parquet_advanced/
 
 ## Cómo descargar los datos
 
-`01_extraccion` (Parte A) descarga los 11 archivos TLC del enunciado desde `https://d37ci6vzurychx.cloudfront.net/trip-data/` y los 9 archivos de `bad_data` del commit fijado de `apache/parquet-testing`.
+`01_extraccion` (Parte A) descarga los archivos TLC de `sources.tlc.files` (los 11 del enunciado más green 2023-03 a 06, 15 en total) desde `https://d37ci6vzurychx.cloudfront.net/trip-data/` y los 9 archivos de `bad_data` del commit fijado de `apache/parquet-testing`.
 
 - La descarga es **idempotente**: salta los archivos que ya existen.
 - Es **atómica**: escribe primero `.partial` y solo al final renombra.
@@ -56,12 +56,12 @@ etl_spark_parquet_advanced/
 
 Free Edition restringe internet. Si una descarga falla, bajen el archivo en su PC y súbanlo al Volume `raw/files` con la misma ruta (`yellow/year=2023/month=01/yellow_tripdata_2023-01.parquet`). La Parte B inventaría lo que encuentre.
 
-> Cuota: mientras desarrollan, pongan `only_services: [green]` en la config. Dejen `fhvhv` (unos 18 M de filas) para el final.
+> Cuota: `only_services` limita los servicios que se procesan. Orden recomendado: `[green]` para desarrollar, luego `[green, yellow]` y al final `[]` (todos), porque `fhvhv` tiene unos 18 M de filas. Cada paso es incremental: solo se cargan las particiones nuevas.
 
 ## Cómo ejecutar el pipeline
 
 - **Manual:** ejecuten 01 → 01b → 02 → 03 → 04 → 06 → 05. El notebook 01 crea el `process_id` y los demás toman el último proceso abierto.
-- **Job:** peguen `job/etl_trips_pipeline_job.yaml` en *Edit as YAML* (cambien `<SU_CORREO>`). El `process_id` es `job_{{job.run_id}}`. Para la demostración de reintentos, ejecuten una vez con `forzar_error = true` y después hagan un *Repair run* con `false`.
+- **Job:** peguen `job/etl_trips_pipeline_job.yaml` en *Edit as YAML* (las rutas apuntan al Git folder de `mcbarrionuevo@espe.edu.ec`; si otro integrante crea el Job, cambie ese correo). El Job se llama `etl_spark_parquet_advanced_pipeline`. El `process_id` es `job_{{job.run_id}}`. Para la demostración de reintentos, ejecuten una vez con `forzar_error = true` y después hagan un *Repair run* con `false`.
 
 ## Carga incremental: marca de agua + manifiesto
 
