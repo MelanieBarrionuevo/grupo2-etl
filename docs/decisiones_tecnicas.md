@@ -42,9 +42,11 @@ Inventario del notebook 01 (celda 5), mismo commit de `bad_data`:
 - `spark.sql.files.ignoreCorruptFiles` no se puede fijar en serverless (`CONFIG_NOT_AVAILABLE`), pero su valor por defecto es `false`, que es el correcto.
 - Ningún archivo cayó en `PARTIALLY_RECOVERABLE`: al fallar el escaneo se prueba columna por columna, y en estos archivos no hubo ninguna columna legible. La categoría está implementada (se guardan las columnas legibles en `quarantine/files/recovered`), pero `bad_data` no tiene un caso que la active.
 - **green 2023-01 cambia de tipos dentro del mismo año.** Comparando los footers mes a mes: `passenger_count`, `RatecodeID`, `payment_type` y `trip_type` vienen como `double` (febrero a junio: `bigint`); `VendorID`, `PULocationID` y `DOLocationID` como `bigint` (resto: `int`); `ehail_fee` como `int` (resto: `double`). Por eso la lectura conjunta de green con `mergeSchema` falla con `CANNOT_MERGE_INCOMPATIBLE_DATA_TYPE` (notebook 01, celda 9) y el archivo queda como `RECUPERABLE_TYPE_CASTING`: la reconstrucción con `try_cast` lo normaliza sin perder registros.
+- **yellow cambia de esquema entre años (corrida de yellow, 8 meses).** 2023-02 a 2023-04 traen `airport_fee` renombrada como `Airport_fee` (`RECUPERABLE_SCHEMA_MISMATCH`, se resuelve con el alias del contrato). 2020-01 trae `airport_fee` como `int` y, como 2021-01 a 2023-01, `passenger_count` y `RatecodeID` como `double` (`RECUPERABLE_TYPE_CASTING`). `airport_fee` llega 100 % nula en 2020-01 y casi toda nula en 2021-01 porque TLC empezó a cobrarla en 2021. Hubo 0 errores de conversión en los 25,9 M de filas.
+- **fhvhv 2023-01 (corrida del Job).** 18 479 031 registros, 99,91 % válidos; se carga con la fórmula del enunciado para `total_amount`.
 - Los dos archivos legibles quedan con la categoría técnica `RECUPERABLE_SCHEMA_MISMATCH` (Spark sí los puede leer), pero su acción recomendada en `quarantine_files` es propia: no se cargan porque no pertenecen al dominio de viajes.
 
-## 2. Correcciones respecto de NOTAS_PROYECTO.md
+## 2. Correcciones respecto del diseño inicial
 
 | Nota original | Problema detectado | Cambio |
 |---|---|---|

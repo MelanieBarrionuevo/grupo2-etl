@@ -43,7 +43,7 @@ etl_spark_parquet_advanced/
 ## Cómo preparar el entorno
 
 1. Suban el repositorio a GitHub y en Databricks vayan a **Settings → Linked accounts → GitHub**. Luego **Workspace → Create → Git folder** (una carpeta por integrante).
-2. Para versionar los resultados de los notebooks, activen *Allow repos to export IPYNB outputs* en la configuración del workspace. El archivo `.databricks/commit_outputs` ya lo pide.
+2. Para versionar los resultados de los notebooks, activen *Allow repos to export IPYNB outputs* en la configuración del workspace y, al hacer commit desde el Git folder, marquen la opción de incluir las salidas.
 3. Ejecuten **`00_setup_databricks`** una sola vez. Deben salir **4 × "BLOQUEADO (correcto)"**. Si agregan compañeros, vuelvan a ejecutar la celda 5 (permisos) después de agregarlos.
 
 ## Cómo descargar los datos
