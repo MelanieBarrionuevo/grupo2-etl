@@ -156,10 +156,16 @@ def run_checks(spark, cfg: dict, process_id: str, force_error: bool = False) -> 
     bad_agg = [r.asDict() for r in tot[1:] if (r["viajes"] or 0) != (base_t["viajes"] or 0)
                or abs(float(r["monto"] or 0) - float(base_t["monto"] or 0)) > tol]
     dz = _q(spark, f"SELECT count(*) n, count(DISTINCT location_id) d FROM {T('gold','dim_zone')}")[0]
-    add("C13", "Agregados de gold = detalle (viajes y monto); dim_zone con clave única",
-        not bad_agg and dz["n"] == dz["d"],
-        {"diferencias": bad_agg, "dim_zone_filas": dz["n"], "dim_zone_claves": dz["d"]} if bad_agg or dz["n"] != dz["d"]
-        else {"viajes": base_t["viajes"], "monto": str(base_t["monto"]), "zonas": dz["n"]})
+    # los rechazos del resumen diario suman lo mismo que los rechazos distintos vigentes (ninguno se pierde)
+    from src.quality_rules import current_rejections
+    rej_total = current_rejections(spark, cfg).select("service_type", "year", "month", "trip_id",
+                                                      "record_occurrence").distinct().count()
+    rej_daily = _q(spark, f"SELECT coalesce(sum(rejected_records), 0) r FROM {T('gold','gold_daily_revenue')}")[0]["r"]
+    ok13 = not bad_agg and dz["n"] == dz["d"] and int(rej_daily) == int(rej_total)
+    add("C13", "Agregados de gold = detalle (viajes, monto y rechazos); dim_zone con clave única", ok13,
+        {"diferencias": bad_agg, "dim_zone_filas": dz["n"], "dim_zone_claves": dz["d"],
+         "rechazos_vigentes": rej_total, "rechazos_en_daily": int(rej_daily)} if not ok13
+        else {"viajes": base_t["viajes"], "monto": str(base_t["monto"]), "rechazos": rej_total, "zonas": dz["n"]})
 
     # C12 — carga incremental completa: ninguna partición pendiente antes de mover la marca de agua
     from src.watermark import pending_partitions

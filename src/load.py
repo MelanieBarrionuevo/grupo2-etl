@@ -264,10 +264,19 @@ def last_operation_metrics(spark, table: str) -> dict:
 
 
 def rebuild_gold_aggregates(spark, cfg: dict, process_id: str) -> None:
+    """Reconstruye los agregados de gold.
+
+    gold_daily_revenue usa FULL OUTER JOIN entre viajes válidos y rechazos por día: así ningún rechazo
+    se pierde (Fase 5, porcentaje de rechazados). Quedan visibles:
+      * días que solo tienen rechazos (p. ej. viajes de 2008 en el archivo de 2023-01, regla R04):
+        total_trips = 0 y quality_percentage = 0;
+      * rechazos sin fecha de recogida válida (R01/R02 sobre pickup_datetime): trip_date = NULL.
+    Con esto sum(rejected_records) = rechazos distintos vigentes (control C13).
+    """
     g = spark.table(utils.tbl(cfg, "gold", "gold_trips_clean"))
     from src.quality_rules import current_rejections
     rej = (current_rejections(spark, cfg)            # versión vigente del archivo y de las reglas
-                .select("service_type", "trip_date", "trip_id", "record_occurrence").distinct()
+                .select("service_type", "year", "month", "trip_date", "trip_id", "record_occurrence").distinct()
                 .groupBy("service_type", "trip_date").agg(F.count(F.lit(1)).alias("rejected_records")))
     daily = (g.groupBy("service_type", F.to_date("pickup_datetime").alias("trip_date"))
               .agg(F.count(F.lit(1)).alias("total_trips"),
@@ -276,8 +285,8 @@ def rebuild_gold_aggregates(spark, cfg: dict, process_id: str) -> None:
                    F.round(F.avg("tip_amount").cast("double"), 4).alias("average_tip"),
                    F.round(F.avg("trip_distance"), 4).alias("average_trip_distance"),
                    F.round(F.avg("trip_duration_minutes"), 4).alias("average_trip_duration"))
-              .join(rej, ["service_type", "trip_date"], "left")
-              .fillna({"rejected_records": 0})
+              .join(rej, ["service_type", "trip_date"], "full_outer")
+              .fillna({"rejected_records": 0, "total_trips": 0})
               .withColumn("quality_percentage",
                           F.round(F.col("total_trips") * 100.0 / (F.col("total_trips") + F.col("rejected_records")), 4))
               .withColumn("process_id", F.lit(process_id)))

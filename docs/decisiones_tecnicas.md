@@ -18,10 +18,30 @@ Probado con Spark 3.5.3 leyendo cada archivo por separado:
 
 **Consecuencias para el diseño:**
 
-1. **`count()` no basta.** Solo con `count()` fallan 3 de los 6 archivos que en realidad son ilegibles. Los otros 3 aparecen recién al decodificar las columnas. Por eso el inventario hace un escaneo completo con `max(xxhash64(todas las columnas))`. Se usa `max` y no `sum` porque `sum` desborda en modo ANSI (error 9 del taller).
+1. **`count()` no basta.** En la prueba local, `count()` detectó 3 de los 6 archivos ilegibles; en Databricks, solo 3 de los 7 (sección 1b). Los demás fallan recién al decodificar las columnas. Por eso el inventario hace un escaneo completo con `max(xxhash64(todas las columnas))`. Se usa `max` y no `sum` porque `sum` desborda en modo ANSI (error 9 del taller).
 2. **`ignoreCorruptFiles` queda en `false`.** Con `true`, Spark saltaría esos archivos sin avisar.
 3. **Aviso para el informe:** que Spark lea un archivo "sin error" no garantiza que el dato sea correcto. ARROW-GH-47662 tiene nulos en una columna obligatoria; otros lectores lo rechazan.
 4. El clasificador usa la **etapa** y la **causa raíz** del mensaje, y guarda el texto completo como evidencia. En Databricks (Photon/Spark 4) los mensajes pueden variar: si algún archivo cae en otra categoría, el registro permite justificarlo.
+
+## 1b. Resultado real en Databricks Free Edition (serverless)
+
+Inventario del notebook 01 (celda 5), mismo commit de `bad_data`:
+
+| Archivo | Etapa en la que falla | Categoría |
+|---|---|---|
+| ARROW-GH-41317, ARROW-GH-41321 | `READ_SCHEMA` | NOT_RECOVERABLE_UNSUPPORTED_FORMAT |
+| ARROW-RS-GH-6229-DICTHEADER | `COUNT` = 0 | NOT_RECOVERABLE_EMPTY_FILE |
+| ARROW-GH-45185, ARROW-GH-47662, ARROW-RS-GH-6229-LEVELS, PARQUET-1481 | `FULL_SCAN` | NOT_RECOVERABLE_CORRUPT_METADATA |
+| ARROW-GH-43605, ARROW-RS-GH-11261-FLBA-DICT | — (se leen completos) | RECUPERABLE_SCHEMA_MISMATCH (no son viajes: cuarentena, no entran a bronze) |
+| green 2023-01 | — | RECUPERABLE_TYPE_CASTING (68 211 filas) |
+| green 2023-02 | — | OK (64 809 filas) |
+
+**Diferencias con la prueba local (Spark 3.5):** el total es el mismo (7 no recuperables, 2 legibles), pero cambian 3 archivos: PARQUET-1481 pasa el `count()`, ARROW-GH-45185 falla y FLBA-DICT se lee. Conclusión: *dañado* depende del lector y de su versión, por eso se guarda la excepción completa como evidencia.
+
+- En Databricks, `count()` detecta solo **3 de los 7** no recuperables: el escaneo completo es obligatorio.
+- `spark.sql.files.ignoreCorruptFiles` no se puede fijar en serverless (`CONFIG_NOT_AVAILABLE`), pero su valor por defecto es `false`, que es el correcto.
+- Ningún archivo cayó en `PARTIALLY_RECOVERABLE`: al fallar el escaneo se prueba columna por columna, y en estos archivos no hubo ninguna columna legible. La categoría está implementada (se guardan las columnas legibles en `quarantine/files/recovered`), pero `bad_data` no tiene un caso que la active.
+- Los dos archivos legibles quedan con la categoría técnica `RECUPERABLE_SCHEMA_MISMATCH` (Spark sí los puede leer), pero su acción recomendada en `quarantine_files` es propia: no se cargan porque no pertenecen al dominio de viajes.
 
 ## 2. Correcciones respecto de NOTAS_PROYECTO.md
 
@@ -68,7 +88,7 @@ Probado con Spark 3.5.3 leyendo cada archivo por separado:
 
 | Decisión | Elegida | Alternativa descartada y motivo | Estado |
 |---|---|---|---|
-| `total_amount` de fhvhv | `comparable`: base + peajes + bcf + impuesto + congestión + aeropuerto + propina | La fórmula del enunciado (base + peajes + impuesto) deja fuera recargos y propina que yellow/green **sí** incluyen, así que los ingresos no serían comparables entre servicios. Se puede cambiar en la config. | **Validar con el docente** |
+| `total_amount` de fhvhv | Fórmula del enunciado (matriz de homologación, Fase 2): `base_passenger_fare + tolls + sales_tax` | `comparable` (base + peajes + bcf + impuesto + congestión + aeropuerto + propina): sumaría los mismos conceptos que el `total_amount` de yellow/green. Queda como opción en `homologation.fhvhv_total_amount`. **Limitación para el informe:** con la fórmula del enunciado, el ingreso de fhvhv no incluye propina ni recargos, así que la consulta 1 lo subestima frente a yellow/green. | Se sigue el enunciado |
 | Fecha fuera de la partición | Rechazo `R04` | Aceptar: el archivo de enero traería viajes de 2008 o diciembre y los totales mensuales se distorsionarían. | Validar |
 | Montos negativos | Rechazo `R07` (lo pide el enunciado) | Tratarlos como devolución: son anulaciones (`payment_type` 4/6), no ventas. | — |
 | Sospechoso frente a rechazado | Fórmula del enunciado como bandera sobre **todos** los registros. Lo que el enunciado manda rechazar se rechaza. | Rechazar todo lo sospechoso: se perderían viajes reales largos o con propina alta. | — |
@@ -77,6 +97,7 @@ Probado con Spark 3.5.3 leyendo cada archivo por separado:
 | Duplicado técnico | Mismas columnas de negocio dentro del mismo archivo; se conserva la 1.ª ocurrencia y las copias van a cuarentena con `R10` | Duplicados entre archivos: no pueden existir porque `R04` obliga a que cada viaje esté en su mes. | Supuesto: dos viajes distintos con **todos** los campos idénticos se consideran el mismo |
 | Una copia duplicada | Se rechaza **solo** como duplicado; sus otros problemas ya quedan en la ocurrencia 1 | — | — |
 | Timestamps | Hora local de NY sin zona; sesión en UTC | Sesión en America/New_York: el cambio de horario desplazaría o anularía horas. | — |
+| Rechazos en `gold_daily_revenue` | `FULL OUTER JOIN` entre viajes válidos y rechazos por día: los días con solo rechazos (p. ej. viajes de 2008 en el archivo de 2023-01) aparecen con `total_trips = 0`, y los rechazos sin fecha válida, con `trip_date = NULL`. C13 exige que la suma diaria de rechazos = rechazos vigentes. | `LEFT JOIN` (versión anterior): perdía en silencio esos rechazos y el resumen diario no cuadraba con `quality_metrics_summary`. | — |
 | `vendor_id` | Texto (fhvhv usa la licencia `HV000x`) | Entero: fhvhv no tiene `VendorID` numérico. | — |
 
 ## 4. Idempotencia por capa
