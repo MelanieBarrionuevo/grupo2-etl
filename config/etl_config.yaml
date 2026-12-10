@@ -61,8 +61,8 @@ sources:
       url: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
       raw_path: reference/taxi_zone_lookup.csv
     # Para desarrollar sin gastar cuota: procesar solo estos servicios (vacío = todos).
-    # Recomendación: [green] mientras se desarrolla, fhvhv al final (≈18 M filas).
-    only_services: [green, yellow]
+    # Orden usado: [green] para desarrollar -> [green, yellow] -> [] (todos, entra fhvhv ≈18 M filas).
+    only_services: []
 
   parquet_testing:
     source_system: APACHE_PARQUET_TESTING
