@@ -95,7 +95,7 @@ La celda 7 de `01b_perfilado` lee cualquier Parquet (archivo o carpeta) con los 
 | `sources.tlc.files` / `only_services` | Qué archivos y servicios se procesan |
 | `sources.parquet_testing.ref` | Commit fijado de parquet-testing |
 | `inventory.full_scan_*` | Escaneo completo (necesario: `count()` no detecta páginas dañadas) |
-| `homologation.fhvhv_total_amount` | `comparable` o `enunciado` |
+| `homologation.fhvhv_total_amount` | `enunciado` (por defecto, fórmula del enunciado) o `comparable` |
 | `quality.*` | Umbrales: duración máxima, velocidad, propina, factor IQR |
 | `gold.*` | Columnas de ZORDER, archivos del export, tolerancia monetaria |
 
@@ -119,7 +119,7 @@ La celda 7 de `01b_perfilado` lee cualquier Parquet (archivo o carpeta) con los 
   - falla simulada;
   - línea base del perfilado = rechazos por regla y columna (C11);
   - nada pendiente antes de avanzar la marca de agua (C12);
-  - agregados de gold = detalle, y `dim_zone` con clave única (C13).
+  - agregados de gold = detalle (viajes, monto y rechazos diarios), y `dim_zone` con clave única (C13).
 - **Idempotencia:** ejecuten el pipeline dos veces. En la segunda:
   - bronze sale `OMITIDO_YA_INGERIDO`;
   - silver sale `OMITIDO_SIN_CAMBIOS`;

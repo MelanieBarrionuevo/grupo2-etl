@@ -67,7 +67,7 @@ sources:
       raw_path: reference/taxi_zone_lookup.csv
     # Para desarrollar sin gastar cuota: procesar solo estos servicios (vacío = todos).
     # Recomendación: [green] mientras se desarrolla, fhvhv al final (≈18 M filas).
-    only_services: []
+    only_services: [green]
 
   parquet_testing:
     source_system: APACHE_PARQUET_TESTING
@@ -100,8 +100,9 @@ download:
 # Inventario técnico (Fase 1)
 # ---------------------------------------------------------------------
 inventory:
-  # count() solo lee metadatos: NO detecta páginas dañadas (verificado: 3 de los 6 fallos
-  # de bad_data aparecen recién al leer las columnas). Por eso los archivos de prueba se
+  # count() solo lee metadatos: NO detecta páginas dañadas (verificado en Databricks: de los 7
+  # archivos no recuperables de bad_data, count() detecta solo 3; los otros 4 fallan recién al
+  # decodificar las columnas en FULL_SCAN). Por eso los archivos de prueba se
   # escanean completos. Los TLC no, porque la escritura en bronze ya los lee completos y
   # cualquier fallo ahí se captura y se manda a cuarentena con failure_stage = BRONZE.
   full_scan_bad_parquet: true
@@ -125,11 +126,11 @@ metadata:
 
 homologation:
   # Fórmula de total_amount para fhvhv (FHVHV no publica total_amount):
+  #   enunciado  -> base_passenger_fare + tolls + sales_tax  (matriz de homologación del enunciado, Fase 2)
   #   comparable -> base_passenger_fare + tolls + bcf + sales_tax + congestion_surcharge + airport_fee + tips
-  #                 (incluye los mismos conceptos que el total_amount de yellow/green: tarifa, recargos,
-  #                  impuestos, peajes y propina; así la suma de ingresos es comparable entre servicios)
-  #   enunciado  -> base_passenger_fare + tolls + sales_tax  (fórmula sugerida en el enunciado)
-  fhvhv_total_amount: comparable
+  #                 (alternativa: suma los mismos conceptos que el total_amount de yellow/green; se deja
+  #                  documentada para el análisis, pero el valor por defecto sigue al enunciado)
+  fhvhv_total_amount: enunciado
 
 # ---------------------------------------------------------------------
 # Calidad (Fases 4 y 5) — los umbrales viven aquí, las reglas en business_rules.json

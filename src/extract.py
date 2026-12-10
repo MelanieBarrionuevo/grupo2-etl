@@ -52,6 +52,10 @@ RECOMMENDED_ACTION = {
     "RECUPERABLE_SCHEMA_MISMATCH": "Se homologan nombres y se descartan columnas no documentadas (quedan listadas en el inventario)",
     "OK": "Ninguna",
 }
+# Archivo de bad_data que Spark lee completo pero que no pertenece al dominio de viajes: su categoría
+# técnica es RECUPERABLE_SCHEMA_MISMATCH (se puede leer), pero no se homologa ni se carga a bronze.
+ACTION_BAD_PARQUET_READABLE = ("No se carga: el archivo es legible pero no tiene columnas del esquema de viajes. "
+                               "Se conserva en cuarentena como evidencia del caso de prueba de Apache Parquet Testing")
 
 
 # ---------------------------------------------------------------------------
@@ -421,7 +425,9 @@ def build_inventory(spark, cfg: dict, process_id: str, expected_by_service: dict
                 "file_name": item["file_name"], "original_file_path": item["file_path"],
                 "quarantine_copy_path": copy_path, "file_sha256": sha, "recovery_category": main,
                 "rejection_reason": reason, "captured_exception": insp["error_message"],
-                "failure_stage": insp["failure_stage"] or "INVENTORY", "recommended_action": RECOMMENDED_ACTION[main],
+                "failure_stage": insp["failure_stage"] or "INVENTORY",
+                "recommended_action": (RECOMMENDED_ACTION[main] if main.startswith("NOT_RECOVERABLE")
+                                       or main == "PARTIALLY_RECOVERABLE" else ACTION_BAD_PARQUET_READABLE),
                 "recovered_columns": json.dumps(insp["readable_columns"]) if insp["readable_columns"] else None,
                 "recovered_path": rec_path,
                 "unrecoverable_columns": json.dumps(insp["unreadable_columns"]) if insp["unreadable_columns"] else None,

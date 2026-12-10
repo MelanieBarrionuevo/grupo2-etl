@@ -1,5 +1,5 @@
 # Job de Databricks: Workflows -> Jobs -> Create job -> (menú ⋮) "Edit as YAML" -> pegar.
-# Reemplace <SU_CORREO> por su usuario (la ruta del Git folder del proyecto).
+# Las rutas usan el Git folder de mcbarrionuevo@espe.edu.ec. Si otro integrante crea el Job, cambie ese correo por el suyo.
 # Cómputo: serverless (no se declara clúster: Free Edition solo tiene serverless).
 resources:
   jobs:
@@ -19,7 +19,7 @@ resources:
       tasks:
         - task_key: extraccion
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/01_extraccion
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/01_extraccion
             source: WORKSPACE
           max_retries: 1
           min_retry_interval_millis: 60000
@@ -29,7 +29,7 @@ resources:
           depends_on:
             - task_key: extraccion
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/01b_perfilado
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/01b_perfilado
             source: WORKSPACE
           max_retries: 1
           min_retry_interval_millis: 60000
@@ -39,7 +39,7 @@ resources:
           depends_on:
             - task_key: perfilado
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/02_diagnostico_reconstruccion
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/02_diagnostico_reconstruccion
             source: WORKSPACE
           max_retries: 1
           min_retry_interval_millis: 60000
@@ -49,7 +49,7 @@ resources:
           depends_on:
             - task_key: diagnostico_reconstruccion
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/03_transformacion_validacion
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/03_transformacion_validacion
             source: WORKSPACE
           max_retries: 1
           min_retry_interval_millis: 60000
@@ -59,7 +59,7 @@ resources:
           depends_on:
             - task_key: transformacion_validacion
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/04_carga_base_datos
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/04_carga_base_datos
             source: WORKSPACE
           max_retries: 1
           min_retry_interval_millis: 60000
@@ -69,7 +69,7 @@ resources:
           depends_on:
             - task_key: carga_base_datos
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/06_validacion
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/06_validacion
             source: WORKSPACE
           max_retries: 1
           min_retry_interval_millis: 60000
@@ -79,6 +79,6 @@ resources:
           depends_on:
             - task_key: validacion
           notebook_task:
-            notebook_path: /Workspace/Users/<SU_CORREO>/grupo2-etl/notebooks/05_reporte_calidad_conclusiones
+            notebook_path: /Workspace/Users/mcbarrionuevo@espe.edu.ec/grupo2-etl/notebooks/05_reporte_calidad_conclusiones
             source: WORKSPACE
           timeout_seconds: 1800
