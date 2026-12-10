@@ -13,7 +13,7 @@ project:
 # Databricks Free Edition · Unity Catalog
 # ---------------------------------------------------------------------
 databricks:
-  catalog: workspace
+  catalog: grupo2_etl
   schemas:
     raw: raw
     bronze: bronze
@@ -49,17 +49,12 @@ sources:
     # Los repetidos se ignoran. Tamaños aproximados por mes: yellow ~50 MB (~3 M filas),
     # green ~1-2 MB (~70 mil filas), fhvhv ~450 MB (~18 M filas): cuidado con la cuota diaria.
     files:
-      - {service: yellow, year: 2023, month: 1}
-      - {service: yellow, year: 2023, month: 2}
-      - {service: yellow, year: 2023, month: 3}
-      - {service: yellow, year: 2023, month: 4}
-      - {service: green,  year: 2023, month: 1}
-      - {service: green,  year: 2023, month: 2}
-      - {service: fhvhv,  year: 2023, month: 1}
-      - {service: yellow, year: 2022, month: 1}
-      - {service: yellow, year: 2022, month: 2}
-      - {service: yellow, year: 2021, month: 1}
-      - {service: yellow, year: 2020, month: 1}
+      - {service: yellow, year: 2023, months: [1, 2, 3, 4, 5, 6]}
+      - {service: green,  year: 2023, months: [1, 2, 3, 4, 5, 6]}
+      - {service: fhvhv,  year: 2023, months: [1, 2, 3]}
+      - {service: yellow, year: 2022, months: [1, 2]}
+      - {service: yellow, year: 2021, months: [1]}
+      - {service: yellow, year: 2020, months: [1]}
     # Catálogo de zonas TLC (LocationID -> distrito y zona) para el enriquecimiento de gold (Fase 6).
     # Misma página de TLC: "Taxi Zone Lookup Table". Si la descarga falla, súbalo a mano a esa ruta del Volume raw.
     zone_lookup:

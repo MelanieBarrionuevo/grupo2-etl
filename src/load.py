@@ -362,11 +362,11 @@ def enrich_with_zones(spark, cfg: dict, loc_ids, process_id: str):
     return out
 
 
-def optimize_gold(spark, cfg: dict) -> list:
+def optimize_gold(spark, cfg: dict):
     """Compacta archivos pequeños y ordena por zona (data skipping para filtros por origen/destino)."""
     t = utils.tbl(cfg, "gold", "gold_trips_clean")
     z = ", ".join(cfg["gold"]["zorder_columns"])
-    return spark.sql(f"OPTIMIZE {t} ZORDER BY ({z})").collect()
+    return spark.sql(f"OPTIMIZE {t} ZORDER BY ({z})")
 
 
 def export_gold_parquet(spark, cfg: dict) -> list[dict]:
